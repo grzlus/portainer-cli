@@ -38,7 +38,7 @@ module PortainerCli
         $stderr.puts dim("Connecting to #{container_name} (#{container_id[0, 12]})...")
 
         exec_id = create_exec(endpoint_id, container_id, opts[:shell])
-        ws_url  = exec_websocket_url(exec_id)
+        ws_url  = exec_websocket_url(exec_id, endpoint_id)
 
         send_resize(endpoint_id, exec_id) if $stdout.tty?
         trap('SIGWINCH') { send_resize(endpoint_id, exec_id) } if $stdout.tty?
@@ -125,9 +125,9 @@ module PortainerCli
         result['Id']
       end
 
-      def exec_websocket_url(exec_id)
+      def exec_websocket_url(exec_id, endpoint_id)
         token = @config.token || @config.api_key
-        @client.websocket_url('/api/websocket/exec', token: token, id: exec_id)
+        @client.websocket_url('/api/websocket/exec', token: token, id: exec_id, endpointId: endpoint_id)
       end
 
       def send_resize(endpoint_id, exec_id)
