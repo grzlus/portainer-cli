@@ -32,6 +32,7 @@ module PortainerCli
         portainer-cli create container --endpoint ID --image IMAGE [--name NAME] [--port h:c] [--env K=V]
         portainer-cli console <stack> [container]                Open interactive shell (resolves endpoint automatically)
           --shell SHELL                                          Shell to use (default: /bin/sh)
+          --run CMD                                              Run command instead of a bare shell
         portainer-cli exec <endpoint-id> <container>            Open interactive shell (manual endpoint)
           --shell SHELL                                          Shell to use (default: /bin/sh)
 
