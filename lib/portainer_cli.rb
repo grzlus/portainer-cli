@@ -36,7 +36,7 @@ module PortainerCli
         portainer-cli exec <endpoint-id> <container>            Open interactive shell (manual endpoint)
           --shell SHELL                                          Shell to use (default: /bin/sh)
 
-      Config file: ~/.portainer-cli/config.yml
+      Config file: ~/.config/portainer-cli/config.yml
     HELP
 
     def self.run(argv)
