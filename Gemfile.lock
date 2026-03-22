@@ -1,0 +1,14 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    websocket (1.2.11)
+
+PLATFORMS
+  arm64-darwin-25
+  ruby
+
+DEPENDENCIES
+  websocket (~> 1.2)
+
+BUNDLED WITH
+   2.7.2
