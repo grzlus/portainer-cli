@@ -1,0 +1,113 @@
+# frozen_string_literal: true
+
+require_relative 'base'
+require_relative '../websocket_exec'
+require 'optparse'
+
+module PortainerCli
+  module Commands
+    # portainer-cli console <stack-name> <container-name> [--shell /bin/bash]
+    #
+    # Resolves the endpoint automatically from the stack, so the user never
+    # needs to know or specify an endpoint ID.
+    class Console
+      include Base
+
+      def initialize(config, client)
+        @config = config
+        @client = client
+      end
+
+      def run(args)
+        opts = { shell: '/bin/sh' }
+        OptionParser.new do |o|
+          o.on('--shell SHELL', 'Shell to use (default: /bin/sh)') { |v| opts[:shell] = v }
+        end.parse!(args)
+
+        stack_name     = args.shift or error("Usage: portainer-cli console <stack> <container> [--shell /bin/bash]")
+        container_name = args.shift or error("Usage: portainer-cli console <stack> <container> [--shell /bin/bash]")
+
+        stack       = resolve_stack(stack_name)
+        endpoint_id = stack['EndpointId']
+
+        $stderr.puts dim("Stack: #{stack['Name']}  Endpoint: #{endpoint_id}")
+
+        container_id = resolve_container(endpoint_id, container_name)
+
+        $stderr.puts dim("Connecting to #{container_name} (#{container_id[0, 12]})...")
+
+        exec_id = create_exec(endpoint_id, container_id, opts[:shell])
+        ws_url  = exec_websocket_url(exec_id)
+
+        send_resize(endpoint_id, exec_id) if $stdout.tty?
+        trap('SIGWINCH') { send_resize(endpoint_id, exec_id) } if $stdout.tty?
+
+        WebsocketExec.new(ws_url, @config.auth_header).run
+
+        $stderr.puts dim("\r\nSession ended.")
+      rescue PortainerCli::Client::ApiError => e
+        error(e.message)
+      rescue Interrupt
+        $stderr.puts "\r\nInterrupted."
+      end
+
+      private
+
+      def resolve_stack(name_or_id)
+        stacks = @client.get('/api/stacks')
+        match  = stacks.find do |s|
+          s['Name'] == name_or_id || s['Id'].to_s == name_or_id
+        end
+        unless match
+          available = stacks.map { |s| "  #{s['Id']}  #{s['Name']}" }.join("\n")
+          error("Stack '#{name_or_id}' not found. Available stacks:\n#{available}")
+        end
+        match
+      end
+
+      def resolve_container(endpoint_id, name_or_id)
+        containers = @client.get("/api/endpoints/#{endpoint_id}/docker/containers/json", all: 1)
+        match = containers.find do |c|
+          c['Id'].start_with?(name_or_id) ||
+            Array(c['Names']).any? { |n| n.delete_prefix('/') == name_or_id }
+        end
+        unless match
+          available = containers.map do |c|
+            "  #{c['Id'][0, 12]}  #{Array(c['Names']).first&.delete_prefix('/')}"
+          end.join("\n")
+          error("Container '#{name_or_id}' not found on endpoint #{endpoint_id}. Available:\n#{available}")
+        end
+        match['Id']
+      end
+
+      def create_exec(endpoint_id, container_id, shell)
+        result = @client.post(
+          "/api/endpoints/#{endpoint_id}/docker/containers/#{container_id}/exec",
+          {
+            'AttachStdin'  => true,
+            'AttachStdout' => true,
+            'AttachStderr' => true,
+            'Tty'          => true,
+            'Cmd'          => [shell]
+          }
+        )
+        result['Id']
+      end
+
+      def exec_websocket_url(exec_id)
+        token = @config.token || @config.api_key
+        @client.websocket_url('/api/websocket/exec', token: token, id: exec_id)
+      end
+
+      def send_resize(endpoint_id, exec_id)
+        rows, cols = $stdout.winsize
+        @client.post(
+          "/api/endpoints/#{endpoint_id}/docker/exec/#{exec_id}/resize",
+          { 'h' => rows, 'w' => cols }
+        )
+      rescue StandardError
+        # Non-fatal
+      end
+    end
+  end
+end
