@@ -5,7 +5,7 @@ require 'fileutils'
 
 module PortainerCli
   class Config
-    CONFIG_DIR  = File.expand_path('~/.portainer-cli').freeze
+    CONFIG_DIR  = File.expand_path('~/.config/portainer-cli').freeze
     CONFIG_FILE = File.join(CONFIG_DIR, 'config.yml').freeze
 
     attr_accessor :url, :token, :api_key, :ssl_verify
