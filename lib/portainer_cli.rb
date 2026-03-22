@@ -31,6 +31,7 @@ module PortainerCli
         portainer-cli create stack    --endpoint ID --name NAME --file FILE
         portainer-cli create container --endpoint ID --image IMAGE [--name NAME] [--port h:c] [--env K=V]
         portainer-cli console <stack> [container]                Open interactive shell (resolves endpoint automatically)
+          --endpoint ID                                          Disambiguate when stack name exists on multiple endpoints
           --shell SHELL                                          Shell to use (default: /bin/sh)
           --run CMD                                              Run command instead of a bare shell
         portainer-cli exec <endpoint-id> <container>            Open interactive shell (manual endpoint)
