@@ -60,7 +60,7 @@ module PortainerCli
       http = Net::HTTP.new(uri.host, uri.port)
       if uri.scheme == 'https'
         http.use_ssl     = true
-        http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+        http.verify_mode = @config.ssl_verify ? OpenSSL::SSL::VERIFY_PEER : OpenSSL::SSL::VERIFY_NONE
       end
       http.open_timeout = 10
       http.read_timeout = 30
